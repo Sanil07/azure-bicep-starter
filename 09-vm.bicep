@@ -1,0 +1,37 @@
+resource nic 'Microsoft.Network/networkInterfaces@2025-05-01' existing = { name: 'nic-bicep-swn' }
+resource sa 'Microsoft.Storage/storageAccounts@2025-06-01' existing = { name: 'st01sanil001' }
+var bootendpoint = sa.properties.primaryEndpoints.blob
+
+resource vm 'Microsoft.Compute/virtualMachines@2025-04-01' = {
+  location: resourceGroup().location
+  name: 'vm-swn-bicep'
+  properties: {
+    hardwareProfile: { vmSize: 'Standard_b1s' }
+    osProfile: {
+      computerName: 'vm-swn-bicep'
+      adminUsername: 'Sanilwsd'
+      adminPassword: 'Willson@071103'
+      linuxConfiguration: { disablePasswordAuthentication: false }
+    }
+    storageProfile: {
+      imageReference: { publisher: 'Canonical', offer: 'ubuntu-22_04-lts', sku: 'server', version: 'latest' }
+      osDisk: {
+        name: 'os-disk-vm-swn-bicep'
+        caching: 'ReadWrite'
+        createOption: 'FromImage'
+        managedDisk: {
+          storageAccountType: 'Standard_LRS'
+        }
+      }
+    }
+    networkProfile: {
+      networkInterfaces: [{ id: nic.id }]
+    }
+    diagnosticsProfile: {
+      bootDiagnostics: {
+        enabled: true
+        storageUri: bootendpoint
+      }
+    }
+  }
+}
